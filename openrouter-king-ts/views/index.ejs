@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenRouter King - TypeScript Edition</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔑</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.44.0/dist/apexcharts.min.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <div id="header">
+        <div class="title">
+            <h1>🔑 OpenRouter King</h1>
+            <div class="subtitle">
+                <span class="ts-badge">TypeScript Edition</span>
+                <span id="status">运行中</span>
+                <div id="dot" class="dot on"></div>
+            </div>
+        </div>
+        <div class="info">
+            <span id="scannerInfo">TypeScript版本已启动 ⚡</span>
+            <button id="manualRefreshBtn" class="refresh-btn" title="强制刷新数据">🔄</button>
+            <button id="testUpdateBtn" class="test-btn" title="测试更新系统">🧪</button>
+        </div>
+    </div>
+
+    <!-- Stats Tiles -->
+    <div class="tiles">
+        <div class="tile">
+            <div class="tile-title">总计</div>
+            <div class="tile-value" id="tTotal">0</div>
+        </div>
+        <div class="tile">
+            <div class="tile-title">有效</div>
+            <div class="tile-value green" id="tValid">0</div>
+        </div>
+        <div class="tile">
+            <div class="tile-title">限流</div>
+            <div class="tile-value amber" id="t429">0</div>
+        </div>
+    </div>
+
+    <!-- Provider Badges -->
+    <div class="badges">
+        <div class="badge">
+            <span class="badge-label">OpenRouter</span>
+            <span class="badge-value" id="b_or">0</span>
+        </div>
+        <div class="badge">
+            <span class="badge-label">OpenAI</span>
+            <span class="badge-value" id="b_oa">0</span>
+        </div>
+        <div class="badge">
+            <span class="badge-label">Claude</span>
+            <span class="badge-value" id="b_cl">0</span>
+        </div>
+        <div class="badge">
+            <span class="badge-label">Gemini</span>
+            <span class="badge-value" id="b_ge">0</span>
+        </div>
+    </div>
+
+    <!-- Trend Chart -->
+    <div class="chart-container">
+        <div class="chart-header">
+            <h3>实时趋势</h3>
+            <span class="chart-subtitle">TypeScript版本 - 高性能实时监控</span>
+        </div>
+        <div id="trend"></div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <div class="providers">
+            <button class="btn active" data-p="gemini">Gemini</button>
+            <button class="btn" data-p="openrouter">OpenRouter</button>
+            <button class="btn" data-p="openai">OpenAI</button>
+            <button class="btn" data-p="anthropic">Claude</button>
+        </div>
+        
+        <div class="filters">
+            <select id="statusSel">
+                <option value="all">全部状态</option>
+                <option value="valid">有效 (200)</option>
+                <option value="429">限流 (429)</option>
+                <option value="forbidden">禁止 (403)</option>
+                <option value="other">其他</option>
+            </select>
+            <button id="clearBtn" class="btn-secondary">清除筛选</button>
+        </div>
+        
+        <div class="actions">
+            <button id="copyAllBtn" class="btn-primary">查看所有密钥</button>
+            <button id="exportBtn" class="btn-secondary">导出当前</button>
+        </div>
+    </div>
+
+    <!-- Data Grid -->
+    <div class="grid-container">
+        <table id="grid">
+            <thead>
+                <tr>
+                    <th data-sort="key">密钥 <span class="sort-indicator">↕</span></th>
+                    <th data-sort="status">状态 <span class="sort-indicator">↕</span></th>
+                    <th data-sort="last">最后检查 <span class="sort-indicator">↕</span></th>
+                    <th data-sort="next">下次检查 <span class="sort-indicator">↕</span></th>
+                    <th data-sort="balance">余额 <span class="sort-indicator">↕</span></th>
+                </tr>
+            </thead>
+            <tbody id="gridBody">
+                <tr><td colspan="5" style="color:#9fb3c8">加载中...</td></tr>
+            </tbody>
+        </table>
+        
+        <div class="pagination">
+            <button id="prevPg" class="btn-secondary">上一页</button>
+            <span id="pgInfo">第 1/1 页</span>
+            <button id="nextPg" class="btn-secondary">下一页</button>
+            <button id="copyPage" class="btn-secondary">复制当前页</button>
+        </div>
+    </div>
+
+    <!-- Notice -->
+    <div class="notice">
+        <span>🚀 TypeScript版本运行中，性能更优</span>
+        <button id="nDetail" class="notice-btn">详情</button>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Admin Modal -->
+    <div id="adminModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>管理员登录</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>密码:</label>
+                    <input type="password" id="adminPwd" placeholder="输入管理员密码">
+                </div>
+                <div class="form-actions">
+                    <button id="loginBtn" class="btn-primary">登录</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Config Modal -->
+    <div id="configModal" class="modal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3>系统配置 - TypeScript Edition</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="config-section">
+                    <h4>GitHub 令牌</h4>
+                    <textarea id="cfgTokens" placeholder="每行一个 GitHub Token&#10;ghp_xxxxxxxxxxxxxxxxxxxx&#10;github_pat_xxxxxxxxxxxx"></textarea>
+                    <small>用于搜索 GitHub 仓库，建议配置多个以提高搜索速度</small>
+                </div>
+                
+                <div class="config-section">
+                    <h4>搜索查询</h4>
+                    <textarea id="cfgQueries" placeholder="每行一个搜索查询&#10;sk-proj- language:python&#10;sk-ant- language:javascript&#10;AIzaSy language:python"></textarea>
+                    <small>GitHub 搜索查询，支持 GitHub 搜索语法</small>
+                </div>
+                
+                <div class="config-row">
+                    <div class="config-group">
+                        <label>扫描间隔 (秒)</label>
+                        <input type="number" id="cfgInterval" min="30" max="3600" value="60">
+                    </div>
+                    <div class="config-group">
+                        <label>每次最大结果</label>
+                        <input type="number" id="cfgMax" min="10" max="1000" value="100">
+                    </div>
+                </div>
+                
+                <div class="config-row">
+                    <div class="config-group">
+                        <label>
+                            <input type="checkbox" id="cfgRecent" checked>
+                            优先最近更新
+                        </label>
+                    </div>
+                    <div class="config-group">
+                        <label>最近天数</label>
+                        <input type="number" id="cfgDays" min="1" max="365" value="30">
+                    </div>
+                </div>
+                
+                <div class="config-section">
+                    <h4>扫描状态</h4>
+                    <div class="status-grid">
+                        <div class="status-item">
+                            <label>当前状态:</label>
+                            <span id="cfgScanStatus">空闲</span>
+                        </div>
+                        <div class="status-item">
+                            <label>最后扫描:</label>
+                            <span id="cfgLastScan">尚未扫描</span>
+                        </div>
+                        <div class="status-item">
+                            <label>本次发现:</label>
+                            <span id="cfgKeysFound">0</span>
+                        </div>
+                        <div class="status-item">
+                            <button id="triggerScan" class="btn-primary">立即扫描</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button id="cfgSave" class="btn-primary">保存配置</button>
+                    <button id="cfgCancel" class="btn-secondary">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Keys Modal -->
+    <div id="keysModal" class="modal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3>所有密钥 - TypeScript Edition</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="keys-filters">
+                    <button onclick="filterKeys('all')" class="btn-secondary">全部</button>
+                    <button onclick="filterKeys('openrouter')" class="btn-secondary">OpenRouter</button>
+                    <button onclick="filterKeys('openai')" class="btn-secondary">OpenAI</button>
+                    <button onclick="filterKeys('anthropic')" class="btn-secondary">Claude</button>
+                    <button onclick="filterKeys('gemini')" class="btn-secondary">Gemini</button>
+                </div>
+                <pre id="keysContent">加载中...</pre>
+                <div class="form-actions">
+                    <button id="copyKeysBtn" class="btn-primary">复制密钥</button>
+                    <button id="downloadKeysBtn" class="btn-secondary">下载文件</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>

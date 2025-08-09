@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  openrouter-king-ts:
+    build: .
+    container_name: openrouter-king-ts
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_PATH=/app/data/keys.db
+      - LOG_LEVEL=info
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./.env:/app/.env:ro
+    networks:
+      - openrouter-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/stats"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # 可选：添加 Nginx 反向代理
+  nginx:
+    image: nginx:alpine
+    container_name: openrouter-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - openrouter-king-ts
+    networks:
+      - openrouter-network
+    profiles:
+      - with-nginx
+
+networks:
+  openrouter-network:
+    driver: bridge
+
+volumes:
+  data:
+  logs:
